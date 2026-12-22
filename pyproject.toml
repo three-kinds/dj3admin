@@ -43,6 +43,7 @@ dynamic.version = { attr = "dj3admin.__version__" }
 
 [tool.mypy]
 packages = [ "dj3admin", "tests" ]
+check_untyped_defs = true
 disable_error_code = []
 overrides = [ { module = [ "django", "django.*" ], ignore_missing_imports = true } ]
 

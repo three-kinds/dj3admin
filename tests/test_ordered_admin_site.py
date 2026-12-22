@@ -7,9 +7,10 @@ from tests.django_test_config import configure_django
 configure_django()
 
 from django.apps import AppConfig
+from django.contrib.admin import ModelAdmin
 from django.contrib.admin.apps import AdminConfig
 from django.contrib.admin.models import LogEntry
-from django.contrib.admin.sites import ModelAdmin, all_sites
+from django.contrib.admin.sites import all_sites
 from django.contrib.auth.apps import AuthConfig
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
@@ -72,7 +73,7 @@ class OrderedAdminSiteInitTests(unittest.TestCase):
 
         self.assertEqual(default_site.name, "admin")
         self.assertEqual(default_site._registry, {})
-        self.assertIn("delete_selected", default_site._actions)
+        self.assertIn("delete_selected", dict(default_site.actions))
         self.assertEqual(default_site._ordered_apps, {})
         self.assertEqual(OrderedAdminSite.ordered_apps, {})
 
