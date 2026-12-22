@@ -1,0 +1,98 @@
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [ "setuptools>=61" ]
+
+[project]
+name = "dj3admin"
+description = ""
+readme = "README.md"
+keywords = []
+license = "MIT"
+authors = [ { name = "three-kinds", email = "3179158552@qq.com" } ]
+requires-python = ">=3.11"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dynamic = [ "version" ]
+dependencies = [
+]
+urls.Homepage = "https://github.com/three-kinds/dj3admin"
+urls.Source = "https://github.com/three-kinds/dj3admin"
+
+[dependency-groups]
+dev = [
+  "coverage>=7.18",
+  "mypy>=2.5",
+  "poethepoet>=0.49",
+  "pyproject-fmt>=2.31.6",
+  "pyright>=1.1.414",
+  "ruff>=0.17.8",
+]
+
+[tool.setuptools]
+packages.find.include = [ "dj3admin*" ]
+package-data.dj3admin = [ "py.typed" ]
+dynamic.version = { attr = "dj3admin.__version__" }
+
+[tool.mypy]
+packages = [ "dj3admin", "tests" ]
+disable_error_code = []
+
+[tool.coverage]
+run.source = [ "dj3admin" ]
+
+[tool.poe]
+executor.type = "uv"
+tasks.format.sequence = [ { cmd = "ruff format" }, { cmd = "pyproject-fmt pyproject.toml" } ]
+tasks.format.help = "Format code with ruff, format pyproject.toml"
+tasks.lint.sequence = [ { cmd = "ruff check --fix" }, { cmd = "mypy" }, { cmd = "pyright dj3admin tests" } ]
+tasks.lint.help = "Run ruff, mypy and pyright checks"
+tasks.coverage.sequence = [
+  "format",
+  "lint",
+  { cmd = "coverage erase" },
+  { cmd = "coverage run --branch -m unittest discover" },
+  { cmd = "coverage html" },
+]
+tasks.coverage.help = "Format, lint, run tests with coverage, and generate the HTML report"
+tasks.coverage-open.cmd = "python -m webbrowser ./htmlcov/index.html"
+tasks.coverage-open.help = "Open the HTML coverage report in a browser"
+tasks.test-py311.cmd = "python -m unittest"
+tasks.test-py311.executor = { isolated = true, python = "3.11", no-group = "dev" }
+tasks.test-py311.help = "Run unit tests on Python 3.11"
+tasks.test-py312.cmd = "python -m unittest"
+tasks.test-py312.executor = { isolated = true, python = "3.12", no-group = "dev" }
+tasks.test-py312.help = "Run unit tests on Python 3.12"
+tasks.test-py313.cmd = "python -m unittest"
+tasks.test-py313.executor = { isolated = true, python = "3.13", no-group = "dev" }
+tasks.test-py313.help = "Run unit tests on Python 3.13"
+tasks.test-py314.cmd = "python -m unittest"
+tasks.test-py314.executor = { isolated = true, python = "3.14", no-group = "dev" }
+tasks.test-py314.help = "Run unit tests on Python 3.14"
+tasks.test-py315.cmd = "python -m unittest"
+tasks.test-py315.executor = { isolated = true, python = "3.15", no-group = "dev" }
+tasks.test-py315.help = "Run unit tests on Python 3.15"
+tasks.test-all.sequence = [
+  "test-py311",
+  "test-py312",
+  "test-py313",
+  "test-py314",
+  "test-py315",
+]
+tasks.test-all.help = "Run unit tests across all supported Python versions"
+tasks.clean.script = "poethepoet.scripts:rm('build', 'dist', '.egg', '*.egg-info', dry_run=_dry_run)"
+tasks.clean.help = "Remove build artifacts"
+tasks.build.deps = [ "clean" ]
+tasks.build.cmd = "uv build"
+tasks.build.executor = "simple"
+tasks.build.help = "Clean build artifacts and build source and wheel distributions"
+tasks.publish.shell = "source ~/.envs/pypi.sh && uv publish --verbose"
+tasks.publish.interpreter = "bash"
+tasks.publish.executor = "simple"
+tasks.publish.help = "Publish built distributions to PyPI"
