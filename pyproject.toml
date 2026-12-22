@@ -21,6 +21,7 @@ classifiers = [
 ]
 dynamic = [ "version" ]
 dependencies = [
+  "django>=5.2.20",
 ]
 urls.Homepage = "https://github.com/three-kinds/dj3admin"
 urls.Source = "https://github.com/three-kinds/dj3admin"
@@ -43,6 +44,11 @@ dynamic.version = { attr = "dj3admin.__version__" }
 [tool.mypy]
 packages = [ "dj3admin", "tests" ]
 disable_error_code = []
+overrides = [ { module = [ "django", "django.*" ], ignore_missing_imports = true } ]
+
+[tool.pyright]
+venv = ".venv"
+venvPath = "."
 
 [tool.coverage]
 run.source = [ "dj3admin" ]
