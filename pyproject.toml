@@ -1,16 +1,20 @@
 [build-system]
 build-backend = "setuptools.build_meta"
-requires = [ "setuptools>=61" ]
+requires = [ "setuptools>=77" ]
 
 [project]
 name = "dj3admin"
-description = ""
+description = "Some personal utility tools built on Django Admin."
 readme = "README.md"
-keywords = []
+keywords = [ "admin", "django", "django-admin", "throttling" ]
 license = "MIT"
 authors = [ { name = "three-kinds", email = "3179158552@qq.com" } ]
 requires-python = ">=3.11"
 classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Framework :: Django",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -24,7 +28,7 @@ dependencies = [
   "django>=5.2.20",
 ]
 urls.Homepage = "https://github.com/three-kinds/dj3admin"
-urls.Source = "https://github.com/three-kinds/dj3admin"
+urls.Repository = "https://github.com/three-kinds/dj3admin"
 
 [dependency-groups]
 dev = [
