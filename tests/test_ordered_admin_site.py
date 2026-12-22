@@ -6,17 +6,22 @@ from tests.django_test_config import configure_django
 
 configure_django()
 
-import django.contrib.auth as auth_module
-from django.apps import AppConfig, apps
+from django.apps import AppConfig
+from django.contrib.admin.apps import AdminConfig
 from django.contrib.admin.models import LogEntry
 from django.contrib.admin.sites import ModelAdmin, all_sites
+from django.contrib.auth.apps import AuthConfig
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.contenttypes.models import ContentType
 from django.http import HttpRequest
 from django.test import RequestFactory, override_settings
 from django.urls import reverse
 
-from dj3admin.sites.ordered_admin_site import _DEFAULT_INDEX, OrderedAdminSite
+from dj3admin.sites.ordered_admin_site import (
+    _DEFAULT_INDEX,
+    AppOrderConfig,
+    OrderedAdminSite,
+)
 
 
 def _app_info(app_label: str, models: list[type], **extra: Any) -> dict[str, Any]:
@@ -49,7 +54,7 @@ class _PermissiveModelAdmin(ModelAdmin):
 class OrderedAdminSiteInitTests(unittest.TestCase):
     def _make_site(
         self,
-        ordered_apps: dict[AppConfig, dict[str, Any]] | None = None,
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] | None = None,
         name: str = "ordered_admin",
     ) -> OrderedAdminSite:
         site_class = type(
@@ -72,14 +77,18 @@ class OrderedAdminSiteInitTests(unittest.TestCase):
         self.assertEqual(OrderedAdminSite.ordered_apps, {})
 
     def test_init_maps_dotted_app_names_to_app_labels(self):
-        auth_config = apps.get_app_config("auth")
-        admin_config = apps.get_app_config("admin")
-        auth_info = {
+        # AuthConfig defines `name` on the class; AdminConfig inherits it.
+        auth_config = AuthConfig
+        admin_config = AdminConfig
+        auth_info: AppOrderConfig = {
             "index": 2,
             "models": {User: {"index": 1}, Group: {"index": 2}},
         }
-        admin_info = {"index": 1, "models": {}}
-        ordered_apps = {auth_config: auth_info, admin_config: admin_info}
+        admin_info: AppOrderConfig = {"index": 1, "models": {}}
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] = {
+            auth_config: auth_info,
+            admin_config: admin_info,
+        }
 
         site = self._make_site(ordered_apps, name="my_custom_admin")
 
@@ -87,8 +96,10 @@ class OrderedAdminSiteInitTests(unittest.TestCase):
         self.assertEqual(site._ordered_apps, {"auth": auth_info, "admin": admin_info})
 
     def test_init_keeps_ordering_cache_per_instance(self):
-        auth_config = apps.get_app_config("auth")
-        ordered_apps = {auth_config: {"index": 1, "models": {}}}
+        auth_config = AuthConfig
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] = {
+            auth_config: {"index": 1, "models": {}}
+        }
 
         first = self._make_site(ordered_apps)
         second = self._make_site(ordered_apps)
@@ -103,7 +114,7 @@ class OrderedAdminSiteInitTests(unittest.TestCase):
 class OrderedAdminSiteGetAppListTests(unittest.TestCase):
     def _make_site(
         self,
-        ordered_apps: dict[AppConfig, dict[str, Any]] | None = None,
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] | None = None,
     ) -> OrderedAdminSite:
         site_class = type(
             "ConfiguredOrderedAdminSite",
@@ -135,9 +146,9 @@ class OrderedAdminSiteGetAppListTests(unittest.TestCase):
         build_app_dict.assert_called_once_with(request, None)
 
     def test_orders_configured_and_unconfigured_apps_and_models(self):
-        auth_config = apps.get_app_config("auth")
-        admin_config = apps.get_app_config("admin")
-        ordered_apps = {
+        auth_config = AuthConfig
+        admin_config = AdminConfig
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] = {
             auth_config: {
                 "index": 20,
                 "models": {User: {"index": 1}, Group: {"index": 2}},
@@ -184,8 +195,10 @@ class OrderedAdminSiteGetAppListTests(unittest.TestCase):
         self.assertEqual(by_label["empty_models"]["models"], [])
 
     def test_unconfigured_apps_and_models_sort_at_default_index(self):
-        beyond_config = AppConfig("example.beyond", auth_module)
-        ordered_apps = {
+        beyond_config: type[AppConfig] = type(
+            "BeyondAppConfig", (AppConfig,), {"name": "example.beyond"}
+        )
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] = {
             beyond_config: {
                 "index": _DEFAULT_INDEX + 1,
                 "models": {
@@ -227,7 +240,7 @@ class OrderedAdminSiteGetAppListTests(unittest.TestCase):
         )
 
     def test_default_index_tie_preserves_input_order_for_apps_and_models(self):
-        auth_config = apps.get_app_config("auth")
+        auth_config = AuthConfig
         site = self._make_site(
             {
                 auth_config: {
@@ -262,8 +275,8 @@ class OrderedAdminSiteGetAppListTests(unittest.TestCase):
     def test_configured_values_replace_existing_indexes_and_configuration_is_reused(
         self,
     ):
-        auth_config = apps.get_app_config("auth")
-        ordered_apps = {
+        auth_config = AuthConfig
+        ordered_apps: dict[type[AppConfig], AppOrderConfig] = {
             auth_config: {
                 "index": 1,
                 "models": {User: {"index": 1}},
@@ -290,7 +303,7 @@ class OrderedAdminSiteGetAppListTests(unittest.TestCase):
         self.assertEqual(ordered_apps[auth_config]["models"], {User: {"index": 1}})
 
     def test_real_build_app_dict_integration_with_urls_and_permissions(self):
-        auth_config = apps.get_app_config("auth")
+        auth_config = AuthConfig
         site = self._make_site(
             {
                 auth_config: {

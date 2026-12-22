@@ -1,7 +1,7 @@
 from typing import cast
 
 from django.conf import settings
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.http import HttpRequest
@@ -20,7 +20,7 @@ def get_ip(request: HttpRequest) -> str:
     return ip
 
 
-class ThrottledLoginForm(AuthenticationForm):
+class ThrottledLoginForm(AdminAuthenticationForm):
     expired_rate_seconds = getattr(
         settings,
         "THROTTLED_LOGIN_EXPIRED_RATE_SECONDS",

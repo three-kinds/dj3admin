@@ -6,6 +6,7 @@ from tests.django_test_config import configure_django
 
 configure_django()
 
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache.backends.locmem import LocMemCache
 from django.core.exceptions import ValidationError
@@ -80,6 +81,7 @@ class ThrottledLoginFormUnitTests(unittest.TestCase):
         )
 
     def test_default_limits_match_module_constants(self):
+        self.assertTrue(issubclass(ThrottledLoginForm, AdminAuthenticationForm))
         self.assertEqual(THROTTLED_LOGIN_EXPIRED_RATE_SECONDS, 3600)
         self.assertEqual(THROTTLED_LOGIN_MAX_ERROR_COUNT, 10)
         self.assertEqual(
@@ -292,7 +294,7 @@ class ThrottledLoginFormIntegrationTests(unittest.TestCase):
         self._submit_login("198.51.100.60")
         self.assertEqual(self.cache_backend.get(key), 2)
 
-        user = SimpleNamespace(is_active=True)
+        user = SimpleNamespace(is_active=True, is_staff=True)
         self.mock_authenticate.return_value = user
         form, valid = self._submit_login("198.51.100.60", password="right-password")
 
@@ -326,7 +328,9 @@ class ThrottledLoginFormIntegrationTests(unittest.TestCase):
         self.assertEqual(self.mock_authenticate.call_count, 2)
 
     def test_inactive_user_rejection_from_parent_clean_increments_counter(self):
-        self.mock_authenticate.return_value = SimpleNamespace(is_active=False)
+        self.mock_authenticate.return_value = SimpleNamespace(
+            is_active=False, is_staff=True
+        )
 
         form, valid = self._submit_login("192.0.2.200", password="right-password")
 
@@ -337,6 +341,20 @@ class ThrottledLoginFormIntegrationTests(unittest.TestCase):
             1,
         )
         self.mock_authenticate.assert_called_once()
+
+    def test_non_staff_user_rejected_by_admin_form_and_counted(self):
+        self.mock_authenticate.return_value = SimpleNamespace(
+            is_active=True, is_staff=False
+        )
+
+        form, valid = self._submit_login("192.0.2.201", password="right-password")
+
+        self.assertFalse(valid)
+        self.assertIn("staff account", str(form.errors))
+        self.assertEqual(
+            self.cache_backend.get("admin:login:error_count:192.0.2.201"),
+            1,
+        )
 
     def test_forwarded_clients_behind_same_ip_share_counter(self):
         self.mock_authenticate.return_value = None
